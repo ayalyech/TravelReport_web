@@ -1,0 +1,34 @@
+name: Deploy web app (iPhone)
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find web folder
+        id: web
+        run: |
+          F=$(find . -path '*/web/index.html' -not -path '*/node_modules/*' | head -n 1)
+          if [ -z "$F" ]; then echo "::error::web/index.html not found. Upload the web folder too."; exit 1; fi
+          echo "dir=$(dirname "$F")" >> "$GITHUB_OUTPUT"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.web.outputs.dir }}
+      - id: deployment
+        uses: actions/deploy-pages@v4
